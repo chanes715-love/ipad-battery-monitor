@@ -138,12 +138,19 @@ def iso(t):
 
 
 def classify(username: str, name: str):
+    # 同時相容「代號-格號」（例：STU3-12）與無連字號／空白／尾碼格式（例：106-ted02、109-Dora 03、n-R01、Y01-109wr、PinkT）
     for key in (username, name):
-        key = (key or "").upper()
+        key = (key or "").strip().upper()
+        if not key:
+            continue
         for prefix, label, kind in CARTS:
-            if re.search(rf"(^|[-_]){re.escape(prefix)}[-_]", key):
-                m = re.search(r"-(\d+)\s*$", key)
-                return prefix, label, kind, (int(m.group(1)) if m else None)
+            m = re.search(rf"(?:^|[-_\s]){re.escape(prefix)}(?:[-_\s]+|(?=\d)|(?=(?:T\d*|A|B)(?:$|[-_\s])))", key)
+            if m:
+                rest = key[m.end():]
+                sm = re.match(r"(\d+)", rest)
+                if not sm and not re.match(r"T\d*(?:$|[-_\s])", rest):
+                    sm = re.search(r"[-_\s](\d+)\s*$", key)
+                return prefix, label, kind, (int(sm.group(1)) if sm else None)
     return "OTHER", OTHER, "other", None
 
 
